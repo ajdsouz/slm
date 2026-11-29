@@ -35,7 +35,6 @@ class RMSNorm(nn.Module):
         variance = hidden_states.pow(2).mean(-1, keepdim=True)
         hidden_states = hidden_states * torch.rsqrt(variance + self.variance_epsilon)
 
-        hidden_states = torch.nan_to_num(hidden_states, nan=0.0, posinf=1.0, neginf=-1.0)
         return self.weight * hidden_states.to(input_dtype)
 
     def extra_repr(self) -> str:
@@ -63,7 +62,7 @@ class MLP(nn.Module):
         return down_proj
     
 class RoPE(nn.Module):
-    inv_freq: torch.Tensor
+    frequency_indices: torch.Tensor
 
     def __init__(self, config: ModelConfig) -> None:
         """
@@ -75,11 +74,10 @@ class RoPE(nn.Module):
         super().__init__()
         self.base = config.rope_theta
         self.dim = config.d_model // config.n_heads
-        inv_freq = 1. / (
-            self.base ** (torch.arange(0, self.dim, 2, dtype=torch.int64).to(dtype=torch.float) / self.dim)
-        ) 
-    
-        self.register_buffer("inv_freq", inv_freq, persistent=False)
+        # Integer indices survive model.half()/bfloat16() without rounding.
+        self.register_buffer(
+            "frequency_indices", torch.arange(0, self.dim, 2, dtype=torch.int64), persistent=False
+        )
 
     @torch.no_grad()
     def forward(
@@ -101,11 +99,12 @@ class RoPE(nn.Module):
             Cosine and sine tensors with shape [batch, sequence, d_head].
         """
 
-        # [f] -> [1, f, 1] -> [B, f, 1]
-        expanded_inv_freq = self.inv_freq[None, :, None].float().to(x.device).expand(position_ids.shape[0], -1, -1) # inv_freq is a buffer and is by default stored on cpu
-        expanded_position_ids = position_ids[:, None, :].float().to(x.device) # [B, S] -> [B, 1, S]
-        with maybe_autocast(device_type=x.device.type, dtype=torch.float32, enabled=False): # PRECISION-PROBLEM?
-            freqs = (expanded_inv_freq.float() @ expanded_position_ids.float()).transpose(1, 2)
+        with maybe_autocast(device_type=x.device.type, enabled=False):
+            indices = self.frequency_indices.to(device=x.device, dtype=torch.float32)
+            inv_freq = 1.0 / (self.base ** (indices / self.dim))
+            expanded_inv_freq = inv_freq[None, :, None].expand(position_ids.shape[0], -1, -1)
+            expanded_position_ids = position_ids[:, None, :].to(device=x.device, dtype=torch.float32)
+            freqs = (expanded_inv_freq @ expanded_position_ids).transpose(1, 2)
             emb = torch.cat((freqs, freqs), dim=-1)
             cos = emb.cos()
             sin = emb.sin()
