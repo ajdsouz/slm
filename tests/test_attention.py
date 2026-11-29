@@ -3,9 +3,13 @@ import pytest
 import torch
 from slm.functional import attention
 from torch.nn.functional import scaled_dot_product_attention
+import pytest
+import torch
+from slm.functional import attention
+from torch.nn.functional import scaled_dot_product_attention
 
 
-def test_attention_parity():
+def test_attention_parity() -> None:
     """Match PyTorch's scaled dot-product attention output.
 
     Use the same random tensor for Q, K and V in both implementations.
@@ -14,9 +18,9 @@ def test_attention_parity():
     """
     x = torch.randn((3, 2, 3))
     sdpa_val = scaled_dot_product_attention(x, x, x)
-    custom_attention_score, _= attention(x, x, x)
+    custom_attention_score, _ = attention(x, x, x)
 
-    torch.testing.assert_close(sdpa_val, custom_attention_score), "Attention implementation differs!"
+    torch.testing.assert_close(sdpa_val, custom_attention_score)
 
 # Additional attention tests
 def test_attention_uniform_weights() -> None:
@@ -171,3 +175,4 @@ def test_attention_backward() -> None:
     for tensor in (q, k, v):
         assert tensor.grad is not None
         assert torch.isfinite(tensor.grad).all()
+
