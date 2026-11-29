@@ -158,6 +158,8 @@ class Attention(nn.Module):
             Attention output with the same shape as hidden_states.
         """
         B, T, C = hidden_states.size()
+        if not 1 <= T <= self.config.block_size:
+            raise ValueError(f"Sequence length must be between 1 and {self.config.block_size}, got {T}")
         query = split_heads(self.q_proj(hidden_states), n_heads=self.n_heads) # [b, s, 896] -> [b, s, 14, 64] -> [b, 14, s, 64]
         key = split_heads(self.k_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
         value = split_heads(self.v_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
@@ -166,14 +168,12 @@ class Attention(nn.Module):
         key = repeat_kv(key, n_rep=self.n_groups)
         value = repeat_kv(value, n_rep=self.n_groups)
 
+        attn_mask = self.causal_mask[:, :, :T, :T]
         if mask is not None:
-            attn_mask = self.causal_mask[:, :, :T, :T] * mask.unsqueeze(1).unsqueeze(2)
-        else:
-            attn_mask = self.causal_mask[:, :, :T, :T]
+            attn_mask = attn_mask * mask.unsqueeze(1).unsqueeze(2)
 
-        # attn_mask = self.causal_mask[:, :, :T, :T] * mask
-
-        attention_scores, _ = attention(query=query, key=key, value=value, mask=attn_mask, dropout=self.config.dropout)
+        dropout = self.config.dropout if self.training else 0.0
+        attention_scores, _ = attention(query=query, key=key, value=value, mask=attn_mask, dropout=dropout)
         attention_output = merge_heads(attention_scores)
         attention_output = self.o_proj(attention_output)
         return attention_output
