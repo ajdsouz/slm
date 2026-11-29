@@ -5,7 +5,7 @@ import torch
 from torch import Tensor
 import torch.nn as nn
 import torch.nn.functional as F
-from jaxtyping import Float, Shaped
+from jaxtyping import Float, Int32, Int64, Shaped
 
 
 class SLModel(nn.Module):
@@ -25,8 +25,8 @@ class SLModel(nn.Module):
         self.rotary_emb = RoPE(config=config)
 
     def forward(
-        self, 
-        input_ids: Float[Tensor, "batch sequence"],
+        self,
+        input_ids: Int32[Tensor, "batch sequence"] | Int64[Tensor, "batch sequence"],
         # TODO will we use custom attention masks or auto generate them with sdpa?
         attention_mask: Shaped[Tensor, "batch sequence"] | None = None 
     ) -> Float[Tensor, "batch sequence d_model"]:
@@ -58,11 +58,11 @@ class CausalSLM(nn.Module):
         # print(f"NUMBER OF PARAMETERS IN QWEN 2.5 0.5B IS {self.count_params()} i.e. {self.count_params() / 1e6}")
 
     def forward(
-        self, 
-        input_ids: Float[Tensor, "batch sequence"], 
+        self,
+        input_ids: Int32[Tensor, "batch sequence"] | Int64[Tensor, "batch sequence"],
         attention_mask: Shaped[Tensor, "batch sequence"] | None = None
     )->tuple[
-        Float[Tensor, "batch sequence d_model"], 
+        Float[Tensor, "batch sequence vocab_size"],
         Float[Tensor, "batch sequence d_model"]
     ]:
         hidden_state = self.model(input_ids, attention_mask)
@@ -72,7 +72,7 @@ class CausalSLM(nn.Module):
     @torch.no_grad()
     def generate(
         self,
-        input_ids: Float[Tensor, "batch sequence"],
+        input_ids: Int32[Tensor, "batch sequence"] | Int64[Tensor, "batch sequence"],
         max_new_tokens: int = 50,
         temperature: float = 1.0,
         top_k: int | None = None,

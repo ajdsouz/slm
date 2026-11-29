@@ -169,7 +169,7 @@ class Attention(nn.Module):
         if mask is not None:
             attn_mask = self.causal_mask[:, :, :T, :T] * mask.unsqueeze(1).unsqueeze(2)
         else:
-            attn_mask = self.causal_mask
+            attn_mask = self.causal_mask[:, :, :T, :T]
 
         # attn_mask = self.causal_mask[:, :, :T, :T] * mask
 
