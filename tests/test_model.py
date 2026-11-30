@@ -4,7 +4,7 @@ from slm.config import ModelConfig
 from slm.model import SLModel, CausalSLM
 
 @pytest.fixture
-def make_model_config():
+def make_model_config() -> ModelConfig:
     config= ModelConfig(
         block_size=32,
         d_model=128,
@@ -14,7 +14,7 @@ def make_model_config():
         n_kv_heads=4,
         max_positional_embed=512,
         rmsnorm_eps=1e-6,
-        rope_theta=1e-6,
+        rope_theta=10000.0,
         dropout=0.1,
         vocab_size=1024,
         activation='silu',
@@ -24,11 +24,11 @@ def make_model_config():
 
     return config
 
-def test_model_instantiation(make_model_config):
+def test_model_instantiation(make_model_config: ModelConfig) -> None:
     model = CausalSLM(config = make_model_config)
     print(model)
 
-def test_model_forward(make_model_config):
+def test_model_forward(make_model_config: ModelConfig) -> None:
 
     B, S = 2, 16
     input_ids = torch.randint(low=0, high=make_model_config.vocab_size, size = (B, S))

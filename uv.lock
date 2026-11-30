@@ -2088,6 +2088,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "datasets" },
+    { name = "jaxtyping" },
     { name = "lightning" },
     { name = "torch", marker = "sys_platform == 'darwin' or sys_platform == 'linux' or sys_platform == 'win32'" },
     { name = "trackio" },
@@ -2097,7 +2098,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "beartype" },
-    { name = "jaxtyping" },
     { name = "pytest" },
     { name = "ty" },
 ]
@@ -2105,6 +2105,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "datasets", specifier = ">=5.2.0" },
+    { name = "jaxtyping", specifier = ">=0.3.11" },
     { name = "lightning", specifier = ">=2.6.6" },
     { name = "torch", marker = "sys_platform == 'darwin'", specifier = ">=2.15.0" },
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.15.0" },
@@ -2116,7 +2117,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "beartype", specifier = ">=0.23.1" },
-    { name = "jaxtyping", specifier = ">=0.3.11" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ty", specifier = ">=0.0.104" },
 ]

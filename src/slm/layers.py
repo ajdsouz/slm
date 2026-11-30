@@ -35,7 +35,6 @@ class RMSNorm(nn.Module):
         variance = hidden_states.pow(2).mean(-1, keepdim=True)
         hidden_states = hidden_states * torch.rsqrt(variance + self.variance_epsilon)
 
-        hidden_states = torch.nan_to_num(hidden_states, nan=0.0, posinf=1.0, neginf=-1.0)
         return self.weight * hidden_states.to(input_dtype)
 
     def extra_repr(self) -> str:
@@ -63,7 +62,7 @@ class MLP(nn.Module):
         return down_proj
     
 class RoPE(nn.Module):
-    inv_freq: torch.Tensor
+    frequency_indices: torch.Tensor
 
     def __init__(self, config: ModelConfig) -> None:
         """
@@ -75,11 +74,10 @@ class RoPE(nn.Module):
         super().__init__()
         self.base = config.rope_theta
         self.dim = config.d_model // config.n_heads
-        inv_freq = 1. / (
-            self.base ** (torch.arange(0, self.dim, 2, dtype=torch.int64).to(dtype=torch.float) / self.dim)
-        ) 
-    
-        self.register_buffer("inv_freq", inv_freq, persistent=False)
+        # Integer indices survive model.half()/bfloat16() without rounding.
+        self.register_buffer(
+            "frequency_indices", torch.arange(0, self.dim, 2, dtype=torch.int64), persistent=False
+        )
 
     @torch.no_grad()
     def forward(
@@ -101,11 +99,12 @@ class RoPE(nn.Module):
             Cosine and sine tensors with shape [batch, sequence, d_head].
         """
 
-        # [f] -> [1, f, 1] -> [B, f, 1]
-        expanded_inv_freq = self.inv_freq[None, :, None].float().to(x.device).expand(position_ids.shape[0], -1, -1) # inv_freq is a buffer and is by default stored on cpu
-        expanded_position_ids = position_ids[:, None, :].float().to(x.device) # [B, S] -> [B, 1, S]
-        with maybe_autocast(device_type=x.device.type, dtype=torch.float32, enabled=False): # PRECISION-PROBLEM?
-            freqs = (expanded_inv_freq.float() @ expanded_position_ids.float()).transpose(1, 2)
+        with maybe_autocast(device_type=x.device.type, enabled=False):
+            indices = self.frequency_indices.to(device=x.device, dtype=torch.float32)
+            inv_freq = 1.0 / (self.base ** (indices / self.dim))
+            expanded_inv_freq = inv_freq[None, :, None].expand(position_ids.shape[0], -1, -1)
+            expanded_position_ids = position_ids[:, None, :].to(device=x.device, dtype=torch.float32)
+            freqs = (expanded_inv_freq @ expanded_position_ids).transpose(1, 2)
             emb = torch.cat((freqs, freqs), dim=-1)
             cos = emb.cos()
             sin = emb.sin()
@@ -158,6 +157,8 @@ class Attention(nn.Module):
             Attention output with the same shape as hidden_states.
         """
         B, T, C = hidden_states.size()
+        if not 1 <= T <= self.config.block_size:
+            raise ValueError(f"Sequence length must be between 1 and {self.config.block_size}, got {T}")
         query = split_heads(self.q_proj(hidden_states), n_heads=self.n_heads) # [b, s, 896] -> [b, s, 14, 64] -> [b, 14, s, 64]
         key = split_heads(self.k_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
         value = split_heads(self.v_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
@@ -166,14 +167,12 @@ class Attention(nn.Module):
         key = repeat_kv(key, n_rep=self.n_groups)
         value = repeat_kv(value, n_rep=self.n_groups)
 
+        attn_mask = self.causal_mask[:, :, :T, :T]
         if mask is not None:
-            attn_mask = self.causal_mask[:, :, :T, :T] * mask.unsqueeze(1).unsqueeze(2)
-        else:
-            attn_mask = self.causal_mask[:, :, :T, :T]
+            attn_mask = attn_mask * mask.unsqueeze(1).unsqueeze(2)
 
-        # attn_mask = self.causal_mask[:, :, :T, :T] * mask
-
-        attention_scores, _ = attention(query=query, key=key, value=value, mask=attn_mask, dropout=self.config.dropout)
+        dropout = self.config.dropout if self.training else 0.0
+        attention_scores, _ = attention(query=query, key=key, value=value, mask=attn_mask, dropout=dropout)
         attention_output = merge_heads(attention_scores)
         attention_output = self.o_proj(attention_output)
         return attention_output

@@ -1,8 +1,7 @@
 import math
 from typing import Literal
 import torch
-from jaxtyping import jaxtyped, Float, Shaped
-from beartype import beartype as typechecker
+from jaxtyping import Float, Shaped
 from torch import Tensor 
 import torch.nn.functional as F 
 from contextlib import nullcontext
@@ -56,12 +55,22 @@ def attention(
     if scale is None:
         scale = 1 / math.sqrt(key.size(-1))
 
-    scores = (query @ key.transpose(-2, -1)) * scale
+    score_dtype = torch.float32 if query.dtype in (torch.float16, torch.bfloat16) else query.dtype
+    # Upcast before the dot product: softmax cannot repair scores that overflowed.
+    with maybe_autocast(device_type=query.device.type, enabled=False):
+        scores = (query.to(score_dtype) @ key.to(score_dtype).transpose(-2, -1)) * scale
 
-    if mask is not None:
-        scores = scores.masked_fill(mask==0, float('-inf'))
-    
-    attention_weights = F.softmax(scores, dim=-1, dtype=torch.float32).to(query.dtype)
+        valid_rows = None
+        if mask is not None:
+            allowed = (mask != 0).expand_as(scores)
+            valid_rows = allowed.any(dim=-1, keepdim=True)
+            scores = scores.masked_fill(~allowed, float('-inf'))
+            # Avoid softmax(-inf) for rows with no allowed keys, including padding.
+            scores = scores.masked_fill(~valid_rows, 0.0)
+
+        attention_weights = F.softmax(scores, dim=-1).to(query.dtype)
+    if valid_rows is not None:
+        attention_weights = attention_weights.masked_fill(~valid_rows, 0.0)
     attention_weights = F.dropout(attention_weights, p=dropout)
     attention = attention_weights @ value 
 
