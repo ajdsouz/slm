@@ -14,4 +14,7 @@ wheels/
 
 # dummy data
 data/
-split-data/ 
+split-data/
+
+# Training outputs
+runs/
