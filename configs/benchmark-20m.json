@@ -1,0 +1,13 @@
+{
+  "purpose": "Provisional benchmark config: 19.924M non-embedding parameters. Not an agreed training recipe.",
+  "tokenizer": "Qwen/Qwen3.5-35B-A3B",
+  "tokenizer_revision": "2508b2437e382c605eb0fc52b83f5545960f6b4a",
+  "model": {
+    "block_size": 256, "d_model": 384, "d_ffn": 1408,
+    "n_layers": 9, "n_heads": 6, "n_kv_heads": 6,
+    "max_positional_embed": 256, "rmsnorm_eps": 1e-6,
+    "rope_theta": 10000.0, "dropout": 0.0,
+    "vocab_size": 248077, "activation": "silu", "pad_token_id": 248044,
+    "tie_word_embeddings": true
+  }
+}
