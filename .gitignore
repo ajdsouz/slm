@@ -11,3 +11,8 @@ wheels/
 
 # pytest cache
 .pytest_cache
+
+# directories
+
+data/
+split-data/
