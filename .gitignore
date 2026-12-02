@@ -16,3 +16,6 @@ wheels/
 
 data/
 split-data/
+logs/
+ckpt/
+trackio/

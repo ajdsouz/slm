@@ -118,6 +118,8 @@ class Attention(nn.Module):
             position_embeddings: torch.Tensor,
     ):
         B, T, C = hidden_states.size()
+
+        #print(f"Hidden States Shape in Attention block {hidden_states.shape}")
         query = split_heads(self.q_proj(hidden_states), n_heads=self.n_heads) # [b, s, 896] -> [b, s, 14, 64] -> [b, 14, s, 64]
         key = split_heads(self.k_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
         value = split_heads(self.v_proj(hidden_states), n_heads=self.n_kv_heads) # [b, s, 128] -> [b, s, 2, 64] -> [b, 2, s, 64]
@@ -126,10 +128,15 @@ class Attention(nn.Module):
         key = repeat_kv(key, n_rep=self.n_groups)
         value = repeat_kv(value, n_rep=self.n_groups)
 
+        causal_mask = self.causal_mask[:, :, :T, :T]
+        #print(f"causal Mask shape {causal_mask.shape}")
         if mask is not None:
-            attn_mask = self.causal_mask[:, :, :T, :T] * mask.unsqueeze(1).unsqueeze(2)
+            padding_mask = mask[:, None, None, :]
+            #print(f"Padding Mask Shape {padding_mask.shape}")
+            attn_mask = causal_mask.bool() & padding_mask
+            # attn_mask = self.causal_mask[:, :, :T, :T] * mask.unsqueeze(1).unsqueeze(2)
         else:
-            attn_mask = self.causal_mask
+            attn_mask = causal_mask
 
         # attn_mask = self.causal_mask[:, :, :T, :T] * mask
 

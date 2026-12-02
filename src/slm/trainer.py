@@ -23,7 +23,7 @@ class Trainer:
             loss_fn,
             optimizer: torch.optim.Optimizer,
             scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
-            compile: bool = True,
+            compile: bool = False,
             device: str = "cuda",
             precision: Literal[16, 32, "16-true", "16-mixed", "bf16-true", "bf16-mixed"] = "bf16-mixed"
     ) -> None:
@@ -56,7 +56,9 @@ class Trainer:
         wandb.init(
             project=wandb_project_name,
             name=wandb_run_name,
-            config = dataclasses.asdict(config)
+            config = dataclasses.asdict(config),
+            auto_log_cpu=True,
+            auto_log_gpu=True
         )
         self.logger.info("============= TRAINING STARTED ==============")
 

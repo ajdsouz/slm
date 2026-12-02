@@ -7,13 +7,16 @@ import torch.nn.functional as F
 from contextlib import nullcontext
 
 def attention(
-        query: Float[Tensor, "batch sequence d_head"], 
-        key: Float[Tensor, "batch sequence d_head"], 
-        value: Float[Tensor, "batch sequence d_head"], 
+        query: Float[Tensor, "batch n_heads sequence d_head"], 
+        key: Float[Tensor, "batch n_heads sequence d_head"], 
+        value: Float[Tensor, "batch n_heads sequence d_head"], 
         scale: float | None = None, 
         dropout: float = 0.0,
         mask : Tensor | None = None
-) -> tuple[Tensor, Tensor]:
+) -> tuple[
+    Float[Tensor, "batch n_heads sequence d_head"], 
+    Float[Tensor, "batch n_heads sequence d_head"]
+]:
     
 
     if scale is None:
@@ -80,8 +83,8 @@ def rotate_half(
     return torch.cat((-x2, x1), dim=-1)
 
 def apply_rope(
-        q: Tensor, 
-        k: Tensor, 
+        q: Float[Tensor, "batch n_heads sequence d_head"], 
+        k: Float[Tensor, "batch n_heads sequence d_head"], 
         cos: Tensor, 
         sin: Tensor, 
         unsqueeze_dim: int = 1
