@@ -1,6 +1,8 @@
 from typing import Literal
 from jaxtyping import Float, Shaped, Int
 import trackio as wandb
+import os
+from datetime import datetime
 import logging
 import argparse
 from tqdm import tqdm
@@ -16,8 +18,9 @@ class Trainer:
             self,
             config,
             checkpoint_dir: str,
-            log_file: str,
+            log_dir: str,
             wandb_project_name: str,
+            wandb_group_name:str,
             wandb_run_name: str,
             model: nn.Module,
             loss_fn,
@@ -42,6 +45,13 @@ class Trainer:
         print("Model and Optimizer prepared!")
         self.logger = logging.getLogger(__name__)
         self.logger.setLevel(logging.INFO)
+        timestamp = datetime.now().strftime("%Y-%m-%d-%H-%M-%S")
+        log_folder = f"{log_dir}/{wandb_group_name}/{wandb_run_name}-{timestamp}"
+        os.makedirs(log_folder, exist_ok=True)
+        log_file = f"{log_folder}/logging.log"
+        # os.mknod(log_file)
+        with open(log_file, "w") as f:
+            pass
 
         handler = logging.FileHandler(log_file, encoding="utf-8", mode="a")
         formatter = logging.Formatter("{levelname:<8} {message}", style="{")
@@ -55,7 +65,7 @@ class Trainer:
 
         wandb.init(
             project=wandb_project_name,
-            name=wandb_run_name,
+            name=f"{wandb_run_name}-{timestamp}",
             config = dataclasses.asdict(config),
             auto_log_cpu=True,
             auto_log_gpu=True
@@ -112,10 +122,11 @@ class Trainer:
         self.logger.info("Preparing Dataloaders!")
         train_dataloader, val_dataloader = self.fabric.setup_dataloaders(train_dataloader, val_dataloader)
         self.logger.info("Dataloader Preperation Complete. Starting Training!")
+        self.tokens_seen = 0
         for epoch in range(self.epoch, num_epochs):
             self.epoch = epoch
             total_loss = 0.0
-            tokens_seen = 0
+            #tokens_seen = 0
             epoch_steps = 0
             val_loss = None
 
@@ -124,7 +135,8 @@ class Trainer:
 
                     # --------- Training --------
                     # tokens_seen += (batch['input_ids'].size(0) * batch['input_ids'].size(1))
-                    tokens_seen += batch['input_ids'].numel() # store no. of tokens model has seen in each batch
+                    self.tokens_seen += batch['input_ids'].numel() # store no. of tokens model has seen in each batch
+                    #self.tokens_seen += tokens_seen
                     self.model.train()
                     
                     is_update_step = ((idx + 1) % grad_accumulation_steps == 0) or (idx + 1 == len(train_dataloader))
@@ -165,14 +177,14 @@ class Trainer:
                     total_loss += loss_scaled.item()
 
                     current_lr = self.optimizer.param_groups[0]['lr']
-                    self.logger.info(f"Train epoch: {self.epoch} step: {self.global_step} Tokens seen: {tokens_seen} Train Loss: {loss.item()}")
-                    wandb.log({'train_loss': loss.item(), 'tokens_seen': tokens_seen, 'lr': current_lr, 'epoch': self.epoch, 'step': self.global_step}, step=self.global_step)
+                    self.logger.info(f"Train epoch: {self.epoch} step: {self.global_step} Tokens seen: {self.tokens_seen} Train Loss: {loss.item()}")
+                    wandb.log({'train_loss': loss.item(), 'total_tokens_seen': self.tokens_seen,'lr': current_lr, 'epoch': self.epoch, 'step': self.global_step}, step=self.global_step)
                 
                     # --------- evaluation ---------
                     if self.global_step % eval_every == 0 and val_dataloader and self.global_step > 0 or epoch_steps == len(train_dataloader):
                         val_loss = self.evaluate(val_dataloader)
-                        self.logger.info(f"Eval Step: {self.global_step} Tokens seen: {tokens_seen} Val Loss : {val_loss}")
-                        wandb.log({'val_loss': val_loss, 'tokens_seen': tokens_seen, 'epoch': self.epoch, 'step': self.global_step}, step=self.global_step)
+                        self.logger.info(f"Eval Step: {self.global_step} Tokens seen: {self.tokens_seen} Val Loss : {val_loss}")
+                        wandb.log({'val_loss': val_loss, 'total_tokens_seen': self.tokens_seen, 'epoch': self.epoch, 'step': self.global_step}, step=self.global_step)
 
                     # --------- checkpointing ---------
                     if self.global_step % save_every == 0:

@@ -1,0 +1,15 @@
+universe                = vanilla
+initialdir              = /nethome/ajdsouza/slm
+executable              = scripts/execute.sh
+output	                = /scratch/USERNAME/slm/logs/run.sh.$(Year)_$(Month)_$(Day)_$(SUBMIT_TIME).out
+error                   = /scratch/USERNAME/slm/logs/run.sh.$(Year)_$(Month)_$(Day)_$(SUBMIT_TIME).err
+log                     = /scratch/USERNAME/slm/logs/run.sh.$(Year)_$(Month)_$(Day)_$(SUBMIT_TIME).log
+request_CPUs            = 16
+request_memory          = 150G
+request_GPUs            = 1
+requirements            = (GPUs_GlobalMemoryMb >= 32000) && (GPUs_GlobalMemoryMb <= 42000) && (TARGET.UidDomain == "coli.uni-saarland.de") && (TARGET.Machine != "tony-3.coli.uni-saarland.de")
+notify_user             = ajdsouza@lst.uni-saarland.de
+getenv                  = True
++WantGPUHomeMounted     = true
++MaxWallTime            = 604800
+queue 1

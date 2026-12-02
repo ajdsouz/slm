@@ -15,10 +15,12 @@ from transformers import DataCollatorForLanguageModeling, AutoTokenizer
 parser = argparse.ArgumentParser()
 
 parser.add_argument("--tokenizer", type=str)
+parser.add_argument("--train-size", type=float)
 parser.add_argument("--dataset_path", type=str)
 parser.add_argument("--checkpoint_dir", type=str)
-parser.add_argument("--logfile_path", type=str)
+parser.add_argument("--log_dir", type=str)
 parser.add_argument("--wandb_project_name", type=str)
+parser.add_argument("--wandb_group_name", type=str)
 parser.add_argument("--wandb_run_name", type=str)
 parser.add_argument("--lr", type=float)
 parser.add_argument("--device", type=str)
@@ -53,7 +55,7 @@ model = CausalSLM(cfg)
 
 ds = load_from_disk(args.dataset_path)
 ds.set_format("torch", columns=["input_ids"])
-train_ds = ds['train']
+train_ds = ds['train'].select(range(int(args.train_size * len(ds['train']))))
 val_ds = ds['test']
 
 collator = DataCollatorForLanguageModeling(
@@ -79,8 +81,9 @@ optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
 trainer = Trainer(
     config=cfg,
     checkpoint_dir=args.checkpoint_dir,
-    log_file=args.logfile_path,
+    log_dir=args.log_dir,
     wandb_project_name=args.wandb_project_name,
+    wandb_group_name=args.wandb_group_name,
     wandb_run_name=args.wandb_run_name,
     model=model,
     loss_fn=loss_fn,
