@@ -103,6 +103,82 @@ The CPU smoke test verifies the training path using synthetic repeating tokens.
 Real-data GPU training, CUDA mixed precision and model quality must be validated
 on the cluster separately.
 
+
+### Inference Efficiency Benchmark
+
+The inference benchmark measures the performance of the current
+CausalSLM implementation without KV caching.
+
+The following metrics are reported:
+
+- Prefill latency (ms)
+- Prefill throughput (input tokens/s)
+- Decoding latency (ms/token)
+- Decoding throughput (output tokens/s)
+- Peak allocated CUDA memory (bytes)
+
+Prefill timing covers a full prompt forward pass. Decoding timing
+excludes the first generated token and measures subsequent
+autoregressive generation steps.
+
+The benchmark uses synthetic, unpadded token IDs and does not
+require an evaluation dataset or tokenizer. EOS-based early
+stopping is disabled to ensure consistent generation lengths.
+
+#### CPU smoke test
+
+First, create a small checkpoint if one is not already available:
+
+```bash
+uv run python -m slm.train --smoke-test --output-dir runs/inference-demo-model
+```
+
+Then run the inference benchmark:
+
+```bash
+uv run python scripts/benchmark_inference.py --checkpoint runs/inference-demo-model/latest.pt --device cpu --batch-sizes 1 2 4 --prompt-lengths 4 8 --max-new-tokens 8 --output runs/inference-demo-results.json
+```
+
+#### GPU benchmark
+
+Run on an allocated CUDA GPU using a compatible training checkpoint:
+
+```bash
+uv run python scripts/benchmark_inference.py --checkpoint /path/to/latest.pt --device cuda --batch-sizes 1 2 4 --prompt-lengths 32 64 128 --max-new-tokens 32 --warmup 10 --repeats 30 --output runs/inference-gpu/results.json
+```
+
+Ensure that the prompt length plus the number of generated tokens
+does not exceed the model's block size.
+
+#### Measurement methodology
+
+- Warm-up iterations are excluded from latency measurements.
+- Median latency is calculated over repeated measurements.
+- CUDA operations are synchronized for accurate timing.
+- Peak allocated CUDA memory is measured separately from latency.
+- CUDA memory metrics are reported as null for CPU runs.
+- Results can be exported to JSON with model configuration,
+  hardware information and experimental settings.
+- Use a new output file for each experiment to avoid overwriting
+  previous results.
+
+#### Tests
+
+```bash
+uv run python -m pytest tests/test_inference_benchmark.py -v
+```
+
+CUDA-specific tests are automatically skipped when CUDA is unavailable.
+
+#### Current limitations
+
+- No KV caching.
+- FP32 inference only.
+- Checkpoint compatibility is based on the integrated baseline trainer.
+- Real GPU performance measurements on pretrained baseline models
+  are pending.
+
+
 ## Posttraining
 
 ```bash
