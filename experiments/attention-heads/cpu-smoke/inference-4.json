@@ -1,0 +1,156 @@
+{
+  "checkpoint": "runs\\attention-heads-smoke\\heads-4\\latest.pt",
+  "device": "cpu",
+  "dtype": "torch.float32",
+  "torch_version": "2.15.0+cpu",
+  "cpu_threads": 1,
+  "seed": 42,
+  "warmup": 10,
+  "repeats": 50,
+  "kv_cache": false,
+  "results": [
+    {
+      "prefill": {
+        "batch_size": 1,
+        "prompt_length": 4,
+        "input_tokens": 4,
+        "prefill_latency_ms": 3.5633999978017528,
+        "prefill_tokens_per_second": 1122.5234333691374,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 1,
+        "prompt_length": 4,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 7,
+        "decoding_total_time_ms": 35.679750000781496,
+        "decoding_latency_ms_per_token": 5.0971071429687855,
+        "decoding_tokens_per_second": 196.18971545054768,
+        "peak_cuda_memory_bytes": null
+      }
+    },
+    {
+      "prefill": {
+        "batch_size": 1,
+        "prompt_length": 8,
+        "input_tokens": 8,
+        "prefill_latency_ms": 3.366900000401074,
+        "prefill_tokens_per_second": 2376.0729451563807,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 1,
+        "prompt_length": 8,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 7,
+        "decoding_total_time_ms": 22.288150001259055,
+        "decoding_latency_ms_per_token": 3.1840214287512936,
+        "decoding_tokens_per_second": 314.0682380370094,
+        "peak_cuda_memory_bytes": null
+      }
+    },
+    {
+      "prefill": {
+        "batch_size": 2,
+        "prompt_length": 4,
+        "input_tokens": 8,
+        "prefill_latency_ms": 2.709399999730522,
+        "prefill_tokens_per_second": 2952.6832511979346,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 2,
+        "prompt_length": 4,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 14,
+        "decoding_total_time_ms": 22.696499998346553,
+        "decoding_latency_ms_per_token": 3.242357142620936,
+        "decoding_tokens_per_second": 616.8351948987687,
+        "peak_cuda_memory_bytes": null
+      }
+    },
+    {
+      "prefill": {
+        "batch_size": 2,
+        "prompt_length": 8,
+        "input_tokens": 16,
+        "prefill_latency_ms": 2.418900001430302,
+        "prefill_tokens_per_second": 6614.576869874389,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 2,
+        "prompt_length": 8,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 14,
+        "decoding_total_time_ms": 21.22550000240153,
+        "decoding_latency_ms_per_token": 3.0322142860573615,
+        "decoding_tokens_per_second": 659.5839908796489,
+        "peak_cuda_memory_bytes": null
+      }
+    },
+    {
+      "prefill": {
+        "batch_size": 4,
+        "prompt_length": 4,
+        "input_tokens": 16,
+        "prefill_latency_ms": 2.6520999999775086,
+        "prefill_tokens_per_second": 6032.955016830319,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 4,
+        "prompt_length": 4,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 28,
+        "decoding_total_time_ms": 23.165200000221375,
+        "decoding_latency_ms_per_token": 3.3093142857459106,
+        "decoding_tokens_per_second": 1208.7096161368097,
+        "peak_cuda_memory_bytes": null
+      }
+    },
+    {
+      "prefill": {
+        "batch_size": 4,
+        "prompt_length": 8,
+        "input_tokens": 32,
+        "prefill_latency_ms": 2.853050000339863,
+        "prefill_tokens_per_second": 11216.067014664333,
+        "peak_cuda_memory_bytes": null
+      },
+      "decoding": {
+        "batch_size": 4,
+        "prompt_length": 8,
+        "max_new_tokens": 8,
+        "decoding_steps": 7,
+        "output_tokens": 28,
+        "decoding_total_time_ms": 24.931599999035825,
+        "decoding_latency_ms_per_token": 3.5616571427194037,
+        "decoding_tokens_per_second": 1123.0727270244524,
+        "peak_cuda_memory_bytes": null
+      }
+    }
+  ],
+  "model_config": {
+    "block_size": 16,
+    "d_model": 32,
+    "d_ffn": 64,
+    "n_layers": 2,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "max_positional_embed": 16,
+    "rmsnorm_eps": 1e-06,
+    "rope_theta": 10000.0,
+    "dropout": 0.1,
+    "vocab_size": 16,
+    "activation": "silu",
+    "pad_token_id": 0,
+    "tie_word_embeddings": true
+  },
+  "device_name": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel"
+}

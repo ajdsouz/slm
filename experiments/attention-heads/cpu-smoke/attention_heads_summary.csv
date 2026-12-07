@@ -1,0 +1,14 @@
+Metric,4 heads,2 heads,1 head
+Head dimension,8,16,32
+Parameters,21344,21344,21344
+Non-embedding parameters,20832,20832,20832
+Training steps,60,60,60
+Training tokens,7449,7449,7449
+Validation tokens,167,167,167
+Validation loss,0.141593,0.136592,0.141118
+Perplexity,1.152108,1.146361,1.15156
+Training throughput (tokens/s),2333.63448,2570.250938,3751.956253
+Prefill latency (ms),3.3669,2.3882,2.2522
+Prefill throughput (tokens/s),2376.072945,3349.803201,3552.082408
+Decoding latency (ms/token),3.184021,2.691929,5.118107
+Decoding throughput (tokens/s),314.068238,371.480882,195.384733
