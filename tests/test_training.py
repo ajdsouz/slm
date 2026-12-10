@@ -103,6 +103,163 @@ def test_schedule_boundaries() -> None:
     assert learning_rate_at(2, config) == pytest.approx(0.01)
     assert learning_rate_at(5, config) == pytest.approx(0.001)
 
+def test_wsd_schedule_boundaries() -> None:
+    config = TrainingConfig(
+        max_steps=10,
+        warmup_steps=2,
+        learning_rate=1e-3,
+        min_lr_ratio=0.01,
+        lr_schedule="wsd",
+        decay_start_step=7,
+    )
+
+    # Warmup
+    assert learning_rate_at(0, config) == pytest.approx(5e-4)
+    assert learning_rate_at(1, config) == pytest.approx(1e-3)
+
+    # Stable phase
+    for step in range(2, 7):
+        assert learning_rate_at(step, config) == pytest.approx(1e-3)
+
+    # Decay phase
+    assert learning_rate_at(7, config) < 1e-3
+    assert learning_rate_at(8, config) < learning_rate_at(7, config)
+    assert learning_rate_at(9, config) == pytest.approx(1e-5)
+
+def test_wsd_stable_only() -> None:
+    config = TrainingConfig(
+        max_steps=10,
+        warmup_steps=2,
+        learning_rate=1e-3,
+        lr_schedule="wsd",
+        decay_start_step=None,
+    )
+
+    assert learning_rate_at(0, config) == pytest.approx(5e-4)
+
+    for step in range(1, 10):
+        assert learning_rate_at(step, config) == pytest.approx(1e-3)
+
+def test_invalid_wsd_config() -> None:
+    with pytest.raises(ValueError):
+        TrainingConfig(lr_schedule="unknown")
+
+    with pytest.raises(ValueError):
+        TrainingConfig(
+            lr_schedule="wsd",
+            max_steps=10,
+            warmup_steps=3,
+            decay_start_step=2,
+        )
+
+    with pytest.raises(ValueError):
+        TrainingConfig(
+            lr_schedule="cosine",
+            decay_start_step=20,
+        )
+
+
+def test_wsd_decay_branch(
+    model_config: ModelConfig,
+    tmp_path: Path,
+) -> None:
+    stable_config = TrainingConfig(
+        max_steps=12,
+        warmup_steps=2,
+        learning_rate=1e-3,
+        min_lr_ratio=0.01,
+        lr_schedule="wsd",
+        eval_batches=2,
+    )
+
+    # Train a shared stable trajectory.
+    train(
+        model_config,
+        stable_config,
+        data(),
+        data([[1, 2, 3]]),
+        tmp_path / "stable",
+        stop_after=7,
+    )
+
+    checkpoint = tmp_path / "stable/latest.pt"
+
+    # Create a separate decay branch.
+    decay_config = replace(
+        stable_config,
+        max_steps=10,
+        decay_start_step=7,
+    )
+
+    train(
+        model_config,
+        decay_config,
+        data(),
+        data([[1, 2, 3]]),
+        tmp_path / "decay",
+        resume=checkpoint,
+        branch_decay=True,
+    )
+
+    # Compare against an uninterrupted WSD run.
+    train(
+        model_config,
+        decay_config,
+        data(),
+        data([[1, 2, 3]]),
+        tmp_path / "full",
+    )
+
+    branched = torch.load(
+        tmp_path / "decay/latest.pt",
+        weights_only=True,
+    )
+
+    full = torch.load(
+        tmp_path / "full/latest.pt",
+        weights_only=True,
+    )
+
+    for key in full["model"]:
+        torch.testing.assert_close(
+            branched["model"][key],
+            full["model"][key],
+            rtol=0,
+            atol=0,
+        )
+
+    assert branched["step"] == 10
+    assert branched["total_tokens"] == full["total_tokens"]
+    assert branched["data_cursor"] == full["data_cursor"]
+
+    # The original checkpoint must remain unchanged.
+    stable = torch.load(checkpoint, weights_only=True)
+    assert stable["step"] == 7
+
+    # Ordinary resume must still reject a changed schedule.
+    with pytest.raises(ValueError):
+        train(
+            model_config,
+            decay_config,
+            data(),
+            data([[1, 2, 3]]),
+            tmp_path / "invalid",
+            resume=checkpoint,
+        )
+
+    # Branching must not allow unrelated hyperparameter changes.
+    with pytest.raises(ValueError):
+        train(
+            model_config,
+            replace(decay_config, learning_rate=5e-3),
+            data(),
+            data([[1, 2, 3]]),
+            tmp_path / "invalid-lr",
+            resume=checkpoint,
+            branch_decay=True,
+        )
+
+
 
 def test_cli_with_saved_tokens_and_local_tokenizer(tmp_path: Path, model_config: ModelConfig) -> None:
     """Use the real CLI/data path without downloading a corpus or tokenizer."""

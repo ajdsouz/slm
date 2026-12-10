@@ -103,6 +103,25 @@ The CPU smoke test verifies the training path using synthetic repeating tokens.
 Real-data GPU training, CUDA mixed precision and model quality must be validated
 on the cluster separately.
 
+## Warmup-Stable-Decay Learning Rate Schedule
+
+The trainer supports both the original cosine schedule and a configurable Warmup-Stable-Decay (WSD) schedule.
+
+The following training configuration fields control the learning rate schedule:
+
+- `lr_schedule`: `"cosine"` (default) or `"wsd"`.
+- `learning_rate`: Peak learning rate.
+- `warmup_steps`: Number of linear warmup updates.
+- `decay_start_step`: Number of completed optimizer updates before decay begins. For WSD, `null` keeps the learning rate constant after warmup.
+- `min_lr_ratio`: Final learning rate as a fraction of the peak learning rate.
+- `max_steps`: Total optimizer-step budget.
+
+WSD uses linear warmup, a constant learning rate during the stable phase, and cosine decay to the specified minimum learning rate.
+
+Stable WSD checkpoints can be reused for data scaling experiments. The `--branch-decay` flag allows a decay run to resume from a stable checkpoint in a separate output directory. Only the total training budget and decay start step may change when creating a decay branch.
+
+The original cosine schedule remains the default for backward compatibility.
+
 ## Posttraining
 
 ```bash

@@ -19,6 +19,7 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, help="DatasetDict saved by make_splits.py")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--resume", type=Path, help="Resume latest.pt with the original settings")
+    parser.add_argument("--branch-decay", action="store_true", help="Start a decay branch from a stable WSD checkpoint")
     parser.add_argument("--stop-after", type=int, help="Pause at this optimizer step without changing the schedule")
     parser.add_argument("--smoke-test", action="store_true", help="Use small synthetic token data on CPU")
     parser.add_argument("--threads", type=int, default=1, help="PyTorch CPU threads")
@@ -85,9 +86,15 @@ def main() -> None:
     }
     print(json.dumps({"model": asdict(model_config), "training": asdict(training_config)}), flush=True)
     summary = train(
-        model_config, training_config,
-        PackedTokenDataset(train_rows, **packing), PackedTokenDataset(val_rows, **packing),
-        args.output_dir, resume=args.resume, stop_after=args.stop_after, metadata=metadata,
+        model_config,
+        training_config,
+        PackedTokenDataset(train_rows, **packing),
+        PackedTokenDataset(val_rows, **packing),
+        args.output_dir,
+        resume=args.resume,
+        branch_decay=args.branch_decay,
+        stop_after=args.stop_after,
+        metadata=metadata,
     )
     print(json.dumps(summary, indent=2))
 
