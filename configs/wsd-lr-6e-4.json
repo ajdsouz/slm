@@ -1,0 +1,40 @@
+
+{
+  "tokenizer": "/workspace/baseline-20261202/tokenizer",
+  "train_split": "train",
+  "validation_split": "validation",
+  "model": {
+    "block_size": 512,
+    "d_model": 512,
+    "d_ffn": 1792,
+    "n_layers": 8,
+    "n_heads": 4,
+    "n_kv_heads": 4,
+    "max_positional_embed": 512,
+    "rmsnorm_eps": 1e-06,
+    "rope_theta": 10000.0,
+    "dropout": 0.0,
+    "vocab_size": 248077,
+    "activation": "silu",
+    "pad_token_id": 248044,
+    "tie_word_embeddings": true
+  },
+  "training": {
+    "max_steps": 6104,
+    "batch_size": 4,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0006,
+    "min_lr_ratio": 0.01,
+    "warmup_steps": 300,
+    "lr_schedule": "wsd",
+    "decay_start_step": 5494,
+    "weight_decay": 0.1,
+    "max_grad_norm": 1.0,
+    "eval_every": 500,
+    "eval_batches": 128,
+    "checkpoint_every": 500,
+    "seed": 42,
+    "device": "cuda",
+    "precision": "bf16"
+  }
+}
